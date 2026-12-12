@@ -24,19 +24,20 @@ div[data-testid="stButton"] button {
     pointer-events: auto !important;
     border-radius: 12px;
     font-weight: 600;
+    width: auto !important;
+    min-width: 105px !important;
+    padding: 0.35rem 0.7rem !important;
+    white-space: nowrap;
 }
 </style>
 """, unsafe_allow_html=True)
 
-_, theme_column = st.columns([4, 1])
+_, theme_column = st.columns([5, 1])
 
 with theme_column:
-    if st.session_state.dark_mode:
-        label = "🌕 Light Mode"
-    else:
-        label = "🌑 Dark Mode"
+    label = "🏳️ Light" if st.session_state.dark_mode else "🏴 Dark"
 
-    if st.button(label, key="theme_switch", use_container_width=True):
+    if st.button(label, key="theme_switch"):
         st.session_state.dark_mode = not st.session_state.dark_mode
         st.rerun()
 
@@ -529,7 +530,7 @@ with st.form("email_form"):
     )
 
     submitted = st.form_submit_button(
-        "🔼 Check My Email",
+        "Check My Email",
         use_container_width=True
     )
 
@@ -581,33 +582,10 @@ if submitted:
         st.error(str(error))
 
 
-# -------------------- About --------------------
-
-with st.expander("About MailGuard AI"):
-    st.write(
-        "MailGuard AI uses machine learning to classify emails "
-        "as Spam or Legitimate based on their subject and message."
-    )
-
-    st.caption("Sender details and links are not analyzed.")
-
-    try:
-        info = get_model_info()
-
-        if info.get("model_name"):
-            st.caption(f"Model: {info['model_name']}")
-
-        if info.get("dataset"):
-            st.caption(f"Training dataset: {info['dataset']}")
-
-    except (FileNotFoundError, RuntimeError):
-        st.caption("Model information is currently unavailable.")
-
-
 # -------------------- Footer --------------------
 
 st.html("""
 <div class="footer">
-    Made to keep your inbox smarter ♾️
+    © 2026 MailGuard AI | Developed by Ann Hussein. All rights reserved.
 </div>
 """)
