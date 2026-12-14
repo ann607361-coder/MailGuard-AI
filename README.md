@@ -1,66 +1,108 @@
-# MailGuard AI
+MailGuard AI
 
-A machine learning system that classifies emails as **Spam** or **Ham** (legitimate).
+A machine learning system that classifies emails as Spam or Ham (legitimate).
 
-Route Academy AI/ML Final Project **3.12: Spam Email Detection**.
+Route Academy AI/ML Final Project 3.12: Spam Email Detection.
 
-## Objective
+Objective
 
 Build a machine learning model that detects spam emails using their subject and body text.
 
-The project compares different classification algorithms, evaluates their performance, and provides a simple Streamlit web application where users can enter an email and receive a prediction with a confidence score.
+The project compares classification algorithms, evaluates their performance, and provides a Streamlit web application where users can enter an email and receive a prediction with a confidence score.
 
-**Scope:** Email spam classification only. There is no URL or link analysis, email account access, or database.
+Scope: Email spam classification only. There is no URL or link analysis, email account access, or database.
 
-## Technologies
+Technologies
 
-Python, pandas, NumPy, scikit-learn, TF-IDF, Multinomial Naive Bayes, Logistic Regression, Joblib, matplotlib, seaborn, Jupyter Notebook, Streamlit, pytest.
+Python, pandas, NumPy, scikit-learn, TF-IDF, Logistic Regression, LinearSVC, CalibratedClassifierCV, Joblib, matplotlib, Jupyter Notebook, Streamlit, pytest.
 
-## Dataset
+Dataset
 
-**Enron-Spam Dataset** (enron1 to enron6) by Metsis, Androutsopoulos and Paliouras (CEAS 2006).
+Enron-Spam Dataset (enron1 to enron6) by Metsis, Androutsopoulos and Paliouras (CEAS 2006).
 
-The dataset contains real emails labelled as Ham or Spam.
+The cleaned dataset contains 30,136 emails:
 
-The project uses the email subject and body for classification. Sender information is not available in the dataset.
+- Ham: 15,590
+- Spam: 14,546
 
-Dataset source, structure, and limitations are documented in `data/README.md`.
+The project uses email text for classification. The subject and body are combined during preprocessing. Sender information is not used as a feature.
 
-## Model and Methodology
+Dataset source, structure, and limitations are documented in "data/README.md".
 
-1. **Preprocessing:** Combine the email subject and body, remove HTML tags, convert text to lowercase, and normalize whitespace.
-2. **Data Cleaning:** Remove duplicate emails and contradictory labels before splitting the data.
-3. **Feature Extraction:** Use TF-IDF to convert email text into numerical features.
-4. **Model Comparison:** Train and compare Multinomial Naive Bayes and Logistic Regression.
-5. **Hyperparameter Tuning:** Use GridSearchCV with 5-fold stratified cross-validation and Spam F1-score.
-6. **Evaluation:** Evaluate the selected model using accuracy, precision, recall, F1-score, and a confusion matrix.
-7. **Model Export:** Save the complete fitted pipeline using Joblib.
+Model and Methodology
 
-The selected model is Logistic Regression with the following best parameters:
+1. Data Loading: Load the cleaned email dataset containing text and labels.
+2. Data Validation: Check empty emails, invalid labels, duplicate texts, and conflicting labels.
+3. Exploratory Data Analysis: Examine class distribution and email lengths.
+4. Similarity Grouping: Group near-duplicate emails using TF-IDF and cosine similarity with a threshold of 0.95.
+5. Data Splitting: Use StratifiedGroupKFold to create training, validation, and testing sets while keeping similar emails together.
+6. Feature Extraction: Use word-level TF-IDF with unigrams and bigrams.
+7. Model Comparison: Compare Logistic Regression, LinearSVC with different C values, and a combined word and character TF-IDF model.
+8. Probability Calibration: Apply sigmoid calibration to the selected LinearSVC model using group-aware cross-validation.
+9. Threshold Selection: Select the probability threshold using validation data.
+10. Evaluation: Evaluate classification performance and probability quality using classification metrics, a confusion matrix, Brier Score, Log Loss, and a calibration curve.
+11. Final Training: Train the calibrated model on all available labeled emails.
+12. Model Export: Save the complete model and its metadata using Joblib.
 
-- C: 10
-- N-gram range: (1, 1)
+Data Split
 
-## Results
+Dataset| Emails| Percentage
+Training| 19,286| 64%
+Validation| 4,822| 16%
+Testing| 6,028| 20%
+Total| 30,136| 100%
 
-The selected Logistic Regression model achieved the following results:
+The split uses grouped stratification to reduce the risk of similar emails appearing in different subsets.
 
-| Metric                    | Result |
-| ------------------------- | -----: |
-| Test Accuracy             | 98.97% |
-| Cross-Validation F1-score | 98.87% |
-| Ham Precision             |    99% |
-| Ham Recall                |    99% |
-| Ham F1-score              |    99% |
-| Spam Precision            |    98% |
-| Spam Recall               |    99% |
-| Spam F1-score             |    99% |
+Model Comparison
 
-The model achieved strong classification performance on the held-out test dataset.
+Four candidate models are compared:
 
-## Project Structure
+- Logistic Regression (C=3)
+- LinearSVC (C=1)
+- LinearSVC (C=2)
+- Word + Character TF-IDF with LinearSVC
 
-```text
+The selected model is LinearSVC (C=2) because it achieved the best validation accuracy in the recorded model comparison.
+
+Character features were not included in the final model because they did not improve the validation results.
+
+Selected Model
+
+The final model is Sigmoid-Calibrated LinearSVC with Word TF-IDF.
+
+Configuration:
+
+- Classifier: LinearSVC
+- C: 2.0
+- TF-IDF n-gram range: (1, 2)
+- Calibration method: Sigmoid
+- Calibration folds: 5
+- Probability threshold: Selected using validation data
+
+The calibrated model provides probability estimates that are used to classify emails and calculate prediction confidence.
+
+Results
+
+Previous LinearSVC Evaluation
+
+The previously evaluated LinearSVC model achieved:
+
+Metric| Result
+Test Accuracy| 99.14%
+Spam Precision| 99.11%
+Spam Recall| 99.11%
+Spam F1-score| 99.11%
+Ham Recall| 99.17%
+False Positives| 26
+False Negatives| 26
+
+These results describe the previous model evaluation, not the final calibrated model.
+
+The final calibrated model is evaluated separately in the training notebook. Its classification and probability-calibration results are calculated during notebook execution.
+
+Project Structure
+
 MailGuard-AI/
 ├── app.py
 ├── model/
@@ -80,23 +122,21 @@ MailGuard-AI/
 ├── CONTRIBUTIONS.md
 ├── README.md
 └── .gitignore
-```
 
-## Main Components
+Main Components
 
-- **app.py:** Streamlit web interface for entering emails and displaying predictions.
-- **model/preprocess.py:** Text preprocessing and input validation.
-- **model/predict.py:** Loads the trained model, performs email classification, and returns the prediction and confidence.
-- **training/spam_detection.ipynb:** Dataset preparation, model training, comparison, tuning, and evaluation.
-- **artifacts/spam_model.joblib:** Saved trained model pipeline.
-- **tests/test_prediction.py:** Automated tests for model loading, prediction, and input validation.
+- app.py: Streamlit web interface for entering emails and displaying predictions.
+- model/preprocess.py: Text preprocessing and input validation.
+- model/predict.py: Loads the saved model, classifies emails, and returns prediction confidence.
+- training/spam_detection.ipynb: Data exploration, similarity grouping, model comparison, calibration, evaluation, and model export.
+- artifacts/spam_model.joblib: Saved calibrated model and metadata.
+- tests/test_prediction.py: Automated tests for model loading, prediction, and input validation.
 
-## Installation
+Installation
 
-Requires Python 3.10 or newer.
+Requires Python 3.10 or newer, subject to the installed dependency versions.
 
-```bash
-git clone <your-repository-url>
+git clone https://github.com/ann607361-coder/MailGuard-AI.git
 cd MailGuard-AI
 
 python -m venv .venv
@@ -104,55 +144,41 @@ python -m venv .venv
 # Windows
 .venv\Scripts\activate
 
-# Install dependencies
 pip install -r requirements.txt
-```
 
-## Run the Training Notebook
+Run the Training Notebook
 
-```bash
 jupyter notebook training/spam_detection.ipynb
-```
 
-Run all notebook cells from top to bottom.
+Run all cells from top to bottom.
 
-The notebook downloads the dataset and performs preprocessing, training, evaluation, and model export.
+The notebook performs data validation, exploration, similarity grouping, model comparison, calibration, evaluation, and final model training.
 
 The trained model is saved to:
 
-```text
 artifacts/spam_model.joblib
-```
 
-## Run the Streamlit Application
+Run the Streamlit Application
 
-Make sure the trained model exists in the `artifacts` folder.
+Make sure the trained model exists in the "artifacts" folder.
 
-Run:
-
-```bash
 streamlit run app.py
-```
 
 The application allows users to:
 
 - Enter an email subject.
 - Enter an email body.
 - Classify the email as Spam or Ham.
-- View the prediction confidence.
+- View prediction confidence.
 - Receive validation messages for empty or invalid input.
 
 The application loads the saved model and does not perform training.
 
-## Run Tests
+Run Tests
 
-Run the automated tests using:
-
-```bash
 python -m pytest tests/test_prediction.py -v
-```
 
-The test suite checks:
+The automated tests cover:
 
 - Model loading.
 - Missing or invalid model files.
@@ -161,54 +187,41 @@ The test suite checks:
 - Shared text preprocessing.
 - Empty and invalid inputs.
 - Input length validation.
-- Loading and testing the real trained model.
+- Testing the saved model.
 
-**Latest test results:**
+Project Work
 
-- 16 passed
-- 0 failed
-- 0 skipped
+This project was completed individually. All stages, including dataset preparation, preprocessing, model development, training, evaluation, testing, and Streamlit application development, were carried out independently.
 
-## Project Work
+Deployed Application
 
-This project was completed individually. All stages, including dataset preparation, data preprocessing, model development, training, evaluation, testing, and Streamlit application development, were carried out independently.
+The application is deployed using Streamlit Community Cloud.
 
-## Deployed Application
+Deployment link: https://aimailguard-ai.streamlit.app/
 
-Not deployed yet.
-
-The application can optionally be deployed using Streamlit Community Cloud.
-
-The repository must include the trained model file:
-
-```text
-artifacts/spam_model.joblib
-```
-
-Deployment link: `<deployed-app-url>`
-
-## Limitations
+Limitations
 
 - The model is trained on the Enron-Spam dataset, which contains older business emails and spam messages.
 - Performance may differ when classifying modern emails from other sources.
 - The model is trained primarily on English emails and is not specifically trained for Arabic email classification.
-- Only the email subject and body are used.
-- Prediction confidence represents the model's probability estimate and does not guarantee correctness.
+- Only email subject and body text are used.
+- Prediction confidence is a calibrated probability estimate, not a guarantee that an email is safe or spam.
 
-## Requirements Checklist
+Requirements Checklist
 
-| Requirement                                    | Location                                            |
-| ---------------------------------------------- | --------------------------------------------------- |
-| Notebook sections 1–7                          | `training/spam_detection.ipynb`                     |
-| Dataset loading and exploration                | Notebook sections 2–3                               |
-| Data preprocessing and train/test split        | Notebook section 4, `model/preprocess.py`           |
-| TF-IDF feature extraction                      | Notebook section 5                                  |
-| Naive Bayes and Logistic Regression comparison | Notebook section 5                                  |
-| Hyperparameter tuning and cross-validation     | Notebook section 5                                  |
-| Model evaluation and confusion matrix          | Notebook section 6                                  |
-| Model export using Joblib                      | Notebook section 7                                  |
-| Streamlit application                          | `app.py`                                            |
-| Model loading and prediction                   | `model/predict.py`                                  |
-| Shared preprocessing and validation            | `model/preprocess.py`                               |
-| Automated tests                                | `tests/test_prediction.py`                          |
-| Project documentation and dependencies         | `README.md`, `CONTRIBUTIONS.md`, `requirements.txt` |
+Requirement| Location
+Dataset loading and validation| "training/spam_detection.ipynb"
+Exploratory data analysis| Training notebook
+Similarity grouping| Training notebook
+Grouped data splitting| Training notebook
+TF-IDF feature extraction| Training notebook
+Model comparison| Training notebook
+Probability calibration| Training notebook
+Threshold selection| Training notebook
+Model evaluation and confusion matrix| Training notebook
+Model export using Joblib| Training notebook
+Streamlit application| "app.py"
+Model loading and prediction| "model/predict.py"
+Shared preprocessing and validation| "model/preprocess.py"
+Automated tests| "tests/test_prediction.py"
+Project documentation and dependencies| "README.md", "CONTRIBUTIONS.md", "requirements.txt"
